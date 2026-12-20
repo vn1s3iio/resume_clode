@@ -1,21 +1,35 @@
-# 上传与更新 · $sync-folders
+# 上传与更新
 
-在 Windows PowerShell 中任选一行。需要 Git for Windows 和已登录的仓库写入账号。命令自动获取固定版本脚本，将 `D:\mydocuments` 上传到 `vn1s3iio/resume_clode` 的 `main/mydocuments`。请确认文件适合公开，包括 Git 忽略的文件。远端旧文件保留。
+在 Windows PowerShell 中使用 Git for Windows。命令将 `D:\mydocuments` 推送到 `vn1s3iio/resume_clode` 的 `main` 分支下的 `mydocuments/`。请确认文件适合公开，脚本也会上传未被排除的 Git 忽略文件。同名文件以本地为准，远端旧文件保留。
+
+首次使用才需要克隆。已有仓库时直接进入仓库目录并更新。
+
+```powershell
+git clone https://github.com/vn1s3iio/resume_clode.git
+cd resume_clode
+git pull --ff-only origin main
+```
+
+可选快捷命令只需在这个仓库配置一次。若 Git 安装位置不同，请替换 Bash 路径。
+
+```powershell
+& "D:\Git_for_windows\bin\bash.exe" tools/sync.sh setup
+```
 
 ## 1. 手动上传
 
-上传一次后退出。
+配置后运行 `git publish`。未配置时直接执行以下命令，上传一次后退出。
 
 ```powershell
-& { $t=Join-Path $env:TEMP ([guid]::NewGuid()); git init -q "$t"; if ($LASTEXITCODE) { throw 'Git init failed' }; try { git -C "$t" fetch -q --depth=1 https://github.com/vn1s3iio/resume_clode.git d95b75c1e2a69f75c4604895542446dab6686f9d; if ($LASTEXITCODE) { throw 'Fetch failed' }; git -C "$t" checkout FETCH_HEAD -- Sync-Resume.ps1; if ($LASTEXITCODE) { throw 'Checkout failed' }; powershell.exe -NoProfile -File "$t\Sync-Resume.ps1" -Daily } finally { Remove-Item -LiteralPath $t -Recurse -Force } }
+& "D:\Git_for_windows\bin\bash.exe" tools/sync.sh publish
 ```
 
 ## 2. 监控更新
 
-启动时同步一次，随后自动上传变更。保持窗口打开，按 Ctrl+C 停止。
+配置后运行 `git watch`。未配置时直接执行以下命令。启动时先同步一次，随后自动上传变化。保持窗口打开，按 Ctrl+C 停止。
 
 ```powershell
-& { $t=Join-Path $env:TEMP ([guid]::NewGuid()); git init -q "$t"; if ($LASTEXITCODE) { throw 'Git init failed' }; try { git -C "$t" fetch -q --depth=1 https://github.com/vn1s3iio/resume_clode.git d95b75c1e2a69f75c4604895542446dab6686f9d; if ($LASTEXITCODE) { throw 'Fetch failed' }; git -C "$t" checkout FETCH_HEAD -- Sync-Resume.ps1 Watch-Resume.ps1; if ($LASTEXITCODE) { throw 'Checkout failed' }; powershell.exe -NoProfile -File "$t\Watch-Resume.ps1" } finally { Remove-Item -LiteralPath $t -Recurse -Force } }
+& "D:\Git_for_windows\bin\bash.exe" tools/sync.sh watch
 ```
 
 ## 一键安装到当前用户的 Codex
