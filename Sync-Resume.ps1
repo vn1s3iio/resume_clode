@@ -44,7 +44,7 @@ function Copy-PublicFolder($from, $to) {
     [IO.Directory]::CreateDirectory($to) | Out-Null
     foreach ($item in Get-ChildItem -LiteralPath $from -Force) {
         if (($item.Attributes -band [IO.FileAttributes]'Hidden,System,ReparsePoint') -or
-            $item.Name -match '^(\.git|\.ssh|\.aws|\.env(\..*)?|~\$.*|.*\.(pem|key|pfx|p12|tmp)|id_rsa|id_ed25519|desktop\.ini|Thumbs\.db)$') {
+            $item.Name -match '^(\.git|\.ssh|\.aws|\.npmrc|\.netrc|\.env(\..*)?|~\$.*|.*\.(pem|key|pfx|p12|tmp)|id_rsa|id_ed25519|desktop\.ini|Thumbs\.db)$') {
             Write-Host "Skipped: $($item.FullName)"
             continue
         }
@@ -67,12 +67,20 @@ try {
         $options = @('--branch', $Branch)
     }
     $script:count = 0
-    RunGit clone --quiet --no-checkout --depth 1 @options "https://github.com/$Repo.git" $work
+    $url = "https://github.com/$Repo.git"
+    $heads = RunGit ls-remote --heads $url
+    if ($heads) {
+        RunGit clone --quiet --no-checkout --depth 1 @options $url $work
+    } else {
+        if (!$Branch) { $Branch = 'main' }
+        RunGit init -q -b $Branch $work
+        RunGit -C $work remote add origin $url
+    }
     Push-Location $work
     try {
         $Branch = RunGit symbolic-ref --short HEAD
         Write-Host "Sync $source -> $Repo/$Branch/$name"
-        RunGit read-tree HEAD
+        if ($heads) { RunGit read-tree HEAD }
         Copy-PublicFolder $source (Join-Path $work $name)
         if (!$script:count) { throw 'No eligible files. Nothing uploaded.' }
         RunGit -c core.autocrlf=false add --ignore-removal --force -- $name

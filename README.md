@@ -9,13 +9,31 @@ $sync-folders 上传 D:\mydocuments 到 vn1s3iio/resume_clode 的 main 分支
 $sync-folders 监控 D:\lunwen，有变化就自动更新到本仓库
 ```
 
-## 直接在 Windows PowerShell 中使用
+## 首次配置
 
-在云端发送上面的提示词，复制回复中的整段命令到 Windows PowerShell 即可。只需 Git for Windows 和目标 GitHub 仓库的写入权限，无需在电脑上安装技能、Python 或另存脚本。目标仓库可以为空，首次推送自动创建分支，无需预建 README。
+在 Windows PowerShell 中运行一次，需要 Git for Windows。已有 resume_clode 时跳过克隆，在仓库根目录先运行 `git pull --ff-only origin main`，再运行 `.\setup.cmd`。
 
-文件上传到与本地文件夹同名的子目录。同名文件以本地为准，保留远端旧文件。请确认内容适合公开，包括可能被 Git 忽略的文件。持续更新时保持窗口打开，按 Ctrl+C 停止。
+```powershell
+git clone https://github.com/vn1s3iio/resume_clode.git
+cd resume_clode
+.\setup.cmd
+```
 
-以下安装和定时任务功能均为可选项，使用上述命令时可以跳过。
+配置只在这个副本内生效，无需安装本地 Codex、技能或 Python。以后在该目录运行下列命令之一。把示例仓库换成实际目标。
+
+## 上传一次
+
+```powershell
+git publish 'D:\lunwen' vn1s3iio/full_speed_sensorless_clode
+```
+
+## 监控更新
+
+```powershell
+git watch 'D:\lunwen' vn1s3iio/full_speed_sensorless_clode
+```
+
+启动后先同步一次，按 Ctrl+C 停止。需要目标仓库的写入权限。默认使用远端默认分支，空仓库首次推送创建 main，无需 README。指定分支时把分支名追加在仓库后面。文件放在同名子目录，远端旧文件保留。请先检查公开风险，包括 Git 忽略的文件。
 
 ## 一键安装到当前用户的 Codex
 
