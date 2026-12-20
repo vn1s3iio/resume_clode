@@ -14,16 +14,10 @@ def install(home):
     target.parent.mkdir(parents=True, exist_ok=True)
     if target.is_symlink() or (target.exists() and not target.is_dir()):
         raise SystemExit(f"Unexpected target: {target}")
-    guide = (HERE / ".agents/skills/sync-folders/SKILL.md").read_text(encoding="utf8")
-    start = guide.index("2. 打开 PowerShell")
-    end = guide.index("4. 将示例", start)
-    guide = (guide[:start] + '2. 在 Windows PowerShell 中进入全局安装目录。\n\n'
-             '```powershell\nSet-Location "$HOME/.agents/skills/sync-folders"\n'
-             'py -3 .\\sync_folders.py list\n```\n\n3. ' + guide[end+3:])
-    guide = guide.replace("5. 检查仓库", "4. 检查仓库").replace("../../../README.md", "README.md")
-    guide = guide.replace("使用仓库根目录的", "使用此 SKILL.md 同目录下的绝对路径调用")
-    files = {"SKILL.md": guide.encode(), "sync_folders.py": (HERE / "sync_folders.py").read_bytes(),
-             "README.md": (HERE / "README.md").read_bytes()}
+    files = {name: (HERE / name).read_bytes() for name in (
+        "sync_folders.py", "README.md", "Sync-Resume.ps1", "Watch-Resume.ps1"
+    )}
+    files["SKILL.md"] = (HERE / ".agents/skills/sync-folders/SKILL.md").read_bytes()
     compile(files["sync_folders.py"], "sync_folders.py", "exec")
     backup = None
     if target.exists():
