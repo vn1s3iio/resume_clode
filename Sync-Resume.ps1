@@ -2,7 +2,7 @@ param([switch]$Daily)
 $ErrorActionPreference = 'Stop'
 $homeDir = Join-Path $env:LOCALAPPDATA 'ResumeClode'
 New-Item -ItemType Directory -Force -Path $homeDir | Out-Null
-$config = Join-Path $homeDir 'source.txt'
+$source = 'D:\mydocuments'
 $scriptFile = Join-Path $homeDir 'Sync-Resume.ps1'
 $git = (Get-Command git.exe).Source
 function RunGit {
@@ -10,33 +10,52 @@ function RunGit {
     if ($LASTEXITCODE -ne 0) { throw "Git failed ($LASTEXITCODE): $($args[0])" }
 }
 if ($Daily) {
-    $source = Get-Content -LiteralPath $config -Encoding UTF8 -First 1
     $env:GIT_TERMINAL_PROMPT = '0'
     $env:GCM_INTERACTIVE = 'never'
-} else {
-    Add-Type -AssemblyName System.Windows.Forms
-    $picker = New-Object System.Windows.Forms.OpenFileDialog
-    $picker.InitialDirectory = 'D:\mydocuments'
-    $picker.Filter = 'Resume|*.pdf;*.docx;*.doc;*.md;*.tex'
-    $picker.Title = 'Select ONE resume for daily PUBLIC upload to vn1s3iio/resume_clode'
-    if ($picker.ShowDialog() -ne 'OK') { return }
-    $source = $picker.FileName
-    Write-Host "Public upload now and daily at 20:00 from $source"
-    if ((Read-Host 'Type YES to publish this file and its future versions') -cne 'YES') { return }
+}
+function Copy-PublicFolder($from, $to) {
+    $dir = Get-Item -LiteralPath $from -Force
+    if (!$dir.PSIsContainer -or ($dir.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+        throw "Invalid source directory: $from"
+    }
+    [IO.Directory]::CreateDirectory($to) | Out-Null
+    foreach ($item in Get-ChildItem -LiteralPath $from -Force) {
+        if (($item.Attributes -band [IO.FileAttributes]'Hidden,System,ReparsePoint') -or
+            $item.Name -match '^(\.git|\.ssh|\.aws|\.env(\..*)?|~\$.*|.*\.(pem|key|pfx|p12|tmp)|id_rsa|id_ed25519|desktop\.ini|Thumbs\.db)$') {
+            Write-Host "Skipped: $($item.FullName)"
+            continue
+        }
+        $target = Join-Path $to $item.Name
+        if ($item.PSIsContainer) {
+            Copy-PublicFolder $item.FullName $target
+        } else {
+            if ($item.Length -gt 100MB) { throw "Over GitHub size limit: $($item.FullName)" }
+            [IO.File]::Copy($item.FullName, $target)
+            if (!$Daily) { Write-Host $item.FullName }
+            $script:count++
+        }
+    }
 }
 $work = Join-Path $homeDir ([guid]::NewGuid().ToString())
 try {
-    $file = Get-Item -LiteralPath $source
-    if ($file.Length -eq 0 -or $file.Extension -notin '.pdf','.docx','.doc','.md','.tex' -or $file.Name.StartsWith('~$')) { throw 'Invalid resume' }
-    $name = 'resume' + $file.Extension.ToLowerInvariant()
-    RunGit clone --quiet --depth 1 --branch main https://github.com/vn1s3iio/resume_clode.git $work
+    $script:count = 0
+    $name = 'mydocuments'
+    RunGit clone --quiet --no-checkout --depth 1 --branch main https://github.com/vn1s3iio/resume_clode.git $work
     Push-Location $work
     try {
-        Copy-Item -LiteralPath $source -Destination $name -Force
-        RunGit add -- $name
+        RunGit read-tree HEAD
+        Copy-PublicFolder $source (Join-Path $work $name)
+        if (!$script:count) { throw 'No eligible files. Nothing uploaded.' }
+        RunGit -c core.autocrlf=false add --ignore-removal --force -- $name
+        if (!$Daily) {
+            RunGit -c core.quotePath=false diff --cached --name-status
+            Write-Host "PUBLIC: $script:count files from $source and future additions daily at 20:00 to vn1s3iio/resume_clode/mydocuments."
+            Write-Host 'This includes Git-ignored files. Check for private data before continuing.'
+            if ((Read-Host 'Type YES to publish and schedule') -cne 'YES') { $result = 'Cancelled'; return }
+        }
         & $git diff --cached --quiet -- $name
         if ($LASTEXITCODE -eq 1) {
-            RunGit -c user.name=ResumeSync -c user.email=vn1s3iio@users.noreply.github.com commit -m 'Update resume' -- $name
+            RunGit -c user.name=ResumeSync -c user.email=vn1s3iio@users.noreply.github.com commit -m 'Update mydocuments'
             RunGit push origin HEAD:main
             $result = 'Uploaded'
         } elseif ($LASTEXITCODE -eq 0) { $result = 'Unchanged' }
@@ -44,7 +63,6 @@ try {
     } finally { Pop-Location }
     if (!$Daily) {
         if ($PSCommandPath -ne $scriptFile) { Copy-Item -LiteralPath $PSCommandPath -Destination $scriptFile -Force }
-        Set-Content -LiteralPath $config -Value $source -Encoding UTF8
         $action = New-ScheduledTaskAction -Execute "$PSHOME\powershell.exe" -Argument ('-NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File "' + $scriptFile + '" -Daily')
         $trigger = New-ScheduledTaskTrigger -Daily -At '20:00'
         $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
