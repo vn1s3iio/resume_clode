@@ -1,23 +1,22 @@
 # 上传与更新 · $sync-folders
 
-## 手动上传或监控 D:\mydocuments
+在 Windows PowerShell 中任选一行。需要 Git for Windows 和已登录的仓库写入账号。命令自动获取固定版本脚本，将 `D:\mydocuments` 上传到 `vn1s3iio/resume_clode` 的 `main/mydocuments`。请确认文件适合公开，包括 Git 忽略的文件。远端旧文件保留。
 
-在 Windows PowerShell 中进入本仓库根目录或已安装的技能目录。需要 Git for Windows 和已登录的 GitHub 写入凭据。先检查文件是否适合公开，两个命令都会直接上传到 vn1s3iio/resume_clode 的 main 分支 mydocuments/，包括未被脚本排除的 Git 忽略文件。删除本地文件会保留远端副本。
+## 1. 手动上传
 
-单次上传（-Daily 复用原任务的非交互执行模式，不注册任务）：
-
-```powershell
-powershell.exe -NoProfile -File .\Sync-Resume.ps1 -Daily
-```
-
-启动时上传一次，之后递归监控，连续变更停止约 2–4 秒后上传，失败后约 30 秒重试：
+上传一次后退出。
 
 ```powershell
-powershell.exe -NoProfile -File .\Watch-Resume.ps1
+& { $t=Join-Path $env:TEMP ([guid]::NewGuid()); git init -q "$t"; if ($LASTEXITCODE) { throw 'Git init failed' }; try { git -C "$t" fetch -q --depth=1 https://github.com/vn1s3iio/resume_clode.git d95b75c1e2a69f75c4604895542446dab6686f9d; if ($LASTEXITCODE) { throw 'Fetch failed' }; git -C "$t" checkout FETCH_HEAD -- Sync-Resume.ps1; if ($LASTEXITCODE) { throw 'Checkout failed' }; powershell.exe -NoProfile -File "$t\Sync-Resume.ps1" -Daily } finally { Remove-Item -LiteralPath $t -Recurse -Force } }
 ```
 
-按 Ctrl+C 停止监控。已有的 ResumeClodeDaily 计划任务不受影响，避免多个上传进程同时运行。
+## 2. 监控更新
 
+启动时同步一次，随后自动上传变更。保持窗口打开，按 Ctrl+C 停止。
+
+```powershell
+& { $t=Join-Path $env:TEMP ([guid]::NewGuid()); git init -q "$t"; if ($LASTEXITCODE) { throw 'Git init failed' }; try { git -C "$t" fetch -q --depth=1 https://github.com/vn1s3iio/resume_clode.git d95b75c1e2a69f75c4604895542446dab6686f9d; if ($LASTEXITCODE) { throw 'Fetch failed' }; git -C "$t" checkout FETCH_HEAD -- Sync-Resume.ps1 Watch-Resume.ps1; if ($LASTEXITCODE) { throw 'Checkout failed' }; powershell.exe -NoProfile -File "$t\Watch-Resume.ps1" } finally { Remove-Item -LiteralPath $t -Recurse -Force } }
+```
 
 ## 一键安装到当前用户的 Codex
 
