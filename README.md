@@ -9,24 +9,13 @@ $sync-folders 上传 D:\mydocuments 到 vn1s3iio/resume_clode 的 main 分支
 $sync-folders 监控 D:\lunwen，有变化就自动更新到本仓库
 ```
 
-## 手动上传和自动更新
+## 直接在 Windows PowerShell 中使用
 
-在目标项目的 Windows PowerShell 中运行。只传文件夹时读取当前项目的 GitHub origin。默认推送到远端默认分支的同名子目录，例如 `D:\lunwen` 对应 `lunwen/`。同名文件以本地为准，本地删除不删除远端旧文件。确认文件适合公开，未被排除的 Git 忽略文件也会上传。需要 Git for Windows 和有写权限的账号。
+在云端发送上面的提示词，复制回复中的整段命令到 Windows PowerShell 即可。只需 Git for Windows 和目标 GitHub 仓库的写入权限，无需在电脑上安装技能、Python 或另存脚本。目标仓库可以为空，首次推送自动创建分支，无需预建 README。
 
-已在 Windows 安装新版技能时，任选一行。监控启动后先同步一次，按 Ctrl+C 停止。
+文件上传到与本地文件夹同名的子目录。同名文件以本地为准，保留远端旧文件。请确认内容适合公开，包括可能被 Git 忽略的文件。持续更新时保持窗口打开，按 Ctrl+C 停止。
 
-```powershell
-& "D:\Git_for_windows\bin\bash.exe" "$HOME/.agents/skills/sync-folders/tools/sync.sh" publish 'D:\lunwen'
-& "D:\Git_for_windows\bin\bash.exe" "$HOME/.agents/skills/sync-folders/tools/sync.sh" watch 'D:\lunwen'
-```
-
-也可直接在新版 resume_clode 项目根目录运行。指定仓库后可选填已有分支。按实际安装位置替换 Bash 路径。
-
-```powershell
-& "D:\Git_for_windows\bin\bash.exe" tools/sync.sh publish 'D:\mydocuments' vn1s3iio/resume_clode main
-```
-
-如需仓库级快捷命令，在 resume_clode 根目录运行一次 `& "D:\Git_for_windows\bin\bash.exe" tools/sync.sh setup 'D:\mydocuments'`。以后用 `git publish` 或 `git watch`。旧版快捷命令升级后需指定文件夹或重新配置。可用 `git publish 'D:\lunwen' owner/repo` 临时覆盖目标。
+以下安装和定时任务功能均为可选项，使用上述命令时可以跳过。
 
 ## 一键安装到当前用户的 Codex
 
