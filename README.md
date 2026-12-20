@@ -11,12 +11,16 @@ $sync-folders 监控 D:\lunwen，有变化就自动更新到本仓库
 
 ## 一次配置，全局使用
 
-Windows PowerShell 中运行一次，需要 Git for Windows。已有 skills_clode 时先在该仓库更新，再运行 `.\setup.cmd`。
+首次使用或遇到 `is not a git command` 时，在 Windows PowerShell 中配置 Git for Windows 的快捷命令。已配置可跳过。
 
 ```powershell
 git clone --depth 1 https://github.com/vn1s3iio/skills_clode.git
 .\skills_clode\setup.cmd
 ```
+
+已有该仓库时跳过克隆，在其根目录执行 `.\setup.cmd`。旧版缺少此文件时先运行 `git pull --ff-only origin main`。若克隆或更新失败，请先检查报错，不要执行来源不明的同名文件。
+
+看到 `Ready: git publish / git watch` 后再执行原命令。Ready 仅表示快捷命令已配置。
 
 配置会把运行文件复制到当前用户的 `~/.local/share/sync-folders` 并注册两个全局 Git 命令。无需保留克隆目录。之后在任意目录运行，显式指定目标仓库。已有同名仓库级别名会优先于全局设置。
 
