@@ -1,11 +1,44 @@
 #!/usr/bin/env bash
 set -euo pipefail
-cd -- "$(dirname -- "$0")/.."
+root=$(cd -- "$(dirname -- "$0")/.." && pwd)
 case "${1:-}" in
-  publish) exec powershell.exe -NoProfile -File ./Sync-Resume.ps1 -Daily ;;
-  watch) exec powershell.exe -NoProfile -File ./Watch-Resume.ps1 ;;
+  publish|watch)
+    source_dir=${2-$(git config --local --get sync.folder || true)}
+    if (( $# > 4 )) || [[ -z "$source_dir" ]]; then
+      echo 'Usage: sync.sh publish|watch FOLDER [OWNER/REPO [BRANCH]]' >&2
+      exit 2
+    fi
+    if (( $# >= 3 )); then
+      repo=$3
+    else
+      url=$(git remote get-url origin) || exit 2
+      case "$url" in
+        https://github.com/*) repo=${url#https://github.com/} ;;
+        git@github.com:*) repo=${url#git@github.com:} ;;
+        ssh://git@github.com/*) repo=${url#ssh://git@github.com/} ;;
+        *) echo 'Supply GitHub OWNER/REPO explicitly.' >&2; exit 2 ;;
+      esac
+      repo=${repo%.git}
+    fi
+    [[ -n "$repo" ]] || exit 2
+    args=(-Source "$source_dir" -Repo "$repo")
+    if (( $# == 4 )); then
+      git check-ref-format --branch "$4" >/dev/null
+      args+=(-Branch "$4")
+    fi
+    if [[ $1 == publish ]]; then
+      exec powershell.exe -NoProfile -File "$root/Sync-Resume.ps1" -Daily "${args[@]}"
+    fi
+    exec powershell.exe -NoProfile -File "$root/Watch-Resume.ps1" "${args[@]}"
+    ;;
   setup)
-    git rev-parse --show-toplevel >/dev/null
+    cd "$root"
+    (( $# <= 2 )) || exit 2
+    [[ -f tools/sync.sh && -d .git ]] || exit 2
+    if (( $# == 2 )); then
+      [[ -d $2 ]] || exit 2
+      git config --local sync.folder "$2"
+    fi
     for mode in publish watch; do
       existing=$(git config --get "alias.$mode" || true)
       if [[ -n "$existing" && "$existing" != "!bash tools/sync.sh $mode" ]]; then

@@ -1,8 +1,31 @@
-param([switch]$Daily)
+param([switch]$Daily, [string]$Source, [string]$Repo, [string]$Branch)
 $ErrorActionPreference = 'Stop'
+# Keep previously registered ResumeClodeDaily jobs working.
+if (!$PSBoundParameters.ContainsKey('Source') -and !$PSBoundParameters.ContainsKey('Repo') -and !$Branch) {
+    $Source = 'D:\mydocuments'
+    $Repo = 'vn1s3iio/resume_clode'
+    $Branch = 'main'
+}
+if ($Repo -notmatch '^[a-zA-Z0-9-]+/[a-zA-Z0-9_][a-zA-Z0-9_.-]*$' -or $Repo.EndsWith('.git')) {
+    throw 'Expected GitHub owner/repo'
+}
+if (!$Source) { throw "Missing source directory" }
+$folder = Get-Item -LiteralPath $Source -Force
+if (!$folder.PSIsContainer -or !$folder.Parent -or ($folder.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+    throw 'Select a real subfolder, not a drive root or link'
+}
+$source = $folder.FullName
+$name = $folder.Name
+if ($name -notmatch '^[\w][\w .-]*$') { throw 'Unsafe destination folder name' }
+if ((Join-Path $env:LOCALAPPDATA 'ResumeClode').StartsWith(($source + [IO.Path]::DirectorySeparatorChar), [StringComparison]::OrdinalIgnoreCase)) {
+    throw 'Source contains sync working directory'
+}
+if (!$Daily -and ($PSBoundParameters.ContainsKey('Source') -or $PSBoundParameters.ContainsKey('Repo'))) {
+    throw 'Use -Daily for custom uploads without scheduling'
+}
+
 $homeDir = Join-Path $env:LOCALAPPDATA 'ResumeClode'
 New-Item -ItemType Directory -Force -Path $homeDir | Out-Null
-$source = 'D:\mydocuments'
 $scriptFile = Join-Path $homeDir 'Sync-Resume.ps1'
 $git = (Get-Command git.exe).Source
 function RunGit {
@@ -38,11 +61,17 @@ function Copy-PublicFolder($from, $to) {
 }
 $work = Join-Path $homeDir ([guid]::NewGuid().ToString())
 try {
+    $options = @()
+    if ($Branch) {
+        RunGit check-ref-format --branch $Branch | Out-Null
+        $options = @('--branch', $Branch)
+    }
     $script:count = 0
-    $name = 'mydocuments'
-    RunGit clone --quiet --no-checkout --depth 1 --branch main https://github.com/vn1s3iio/resume_clode.git $work
+    RunGit clone --quiet --no-checkout --depth 1 @options "https://github.com/$Repo.git" $work
     Push-Location $work
     try {
+        $Branch = RunGit symbolic-ref --short HEAD
+        Write-Host "Sync $source -> $Repo/$Branch/$name"
         RunGit read-tree HEAD
         Copy-PublicFolder $source (Join-Path $work $name)
         if (!$script:count) { throw 'No eligible files. Nothing uploaded.' }
@@ -55,8 +84,8 @@ try {
         }
         & $git diff --cached --quiet -- $name
         if ($LASTEXITCODE -eq 1) {
-            RunGit -c user.name=ResumeSync -c user.email=vn1s3iio@users.noreply.github.com commit -m 'Update mydocuments'
-            RunGit push origin HEAD:main
+            RunGit -c user.name=ResumeSync -c user.email=vn1s3iio@users.noreply.github.com commit -m "Update $name"
+            RunGit push origin "HEAD:refs/heads/$Branch"
             $result = 'Uploaded'
         } elseif ($LASTEXITCODE -eq 0) { $result = 'Unchanged' }
         else { throw 'Git diff failed' }

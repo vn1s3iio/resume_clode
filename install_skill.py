@@ -15,7 +15,7 @@ def install(home):
     if target.is_symlink() or (target.exists() and not target.is_dir()):
         raise SystemExit(f"Unexpected target: {target}")
     files = {name: (HERE / name).read_bytes() for name in (
-        "sync_folders.py", "README.md", "Sync-Resume.ps1", "Watch-Resume.ps1"
+        "sync_folders.py", "README.md", "Sync-Resume.ps1", "Watch-Resume.ps1", "tools/sync.sh"
     )}
     files["SKILL.md"] = (HERE / ".agents/skills/sync-folders/SKILL.md").read_bytes()
     compile(files["sync_folders.py"], "sync_folders.py", "exec")
@@ -31,6 +31,7 @@ def install(home):
         stage = Path(temp) / "package"
         stage.mkdir()
         for name, data in files.items():
+            (stage / name).parent.mkdir(parents=True, exist_ok=True)
             (stage / name).write_bytes(data)
         if backup:
             target.rename(backup)

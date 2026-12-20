@@ -1,5 +1,20 @@
+param([string]$Source, [string]$Repo, [string]$Branch)
 $ErrorActionPreference = 'Stop'
-$source = 'D:\mydocuments'
+if ($Repo -notmatch '^[a-zA-Z0-9-]+/[a-zA-Z0-9_][a-zA-Z0-9_.-]*$' -or $Repo.EndsWith('.git')) {
+    throw 'Expected GitHub owner/repo'
+}
+if (!$Source) { throw "Missing source directory" }
+$folder = Get-Item -LiteralPath $Source -Force
+if (!$folder.PSIsContainer -or !$folder.Parent -or ($folder.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+    throw 'Select a real subfolder, not a drive root or link'
+}
+$source = $folder.FullName
+$name = $folder.Name
+if ($name -notmatch '^[\w][\w .-]*$') { throw 'Unsafe destination folder name' }
+if ((Join-Path $env:LOCALAPPDATA 'ResumeClode').StartsWith(($source + [IO.Path]::DirectorySeparatorChar), [StringComparison]::OrdinalIgnoreCase)) {
+    throw 'Source contains sync working directory'
+}
+
 $script = Join-Path $PSScriptRoot 'Sync-Resume.ps1'
 $watcher = [IO.FileSystemWatcher]::new($source)
 $watcher.IncludeSubdirectories = $true
@@ -11,7 +26,9 @@ try {
         $ids += $id
     }
     $watcher.EnableRaisingEvents = $true
-    Write-Host "Watching $source -> vn1s3iio/resume_clode/main/mydocuments (Ctrl+C to stop)"
+    $options = @()
+    if ($Branch) { $options = @('-Branch', $Branch) }
+    Write-Host "Watching $source -> $Repo (Ctrl+C to stop)"
     $pending = $true
     while ($true) {
         Start-Sleep -Seconds 2
@@ -23,7 +40,7 @@ try {
         }
         if ($pending) {
             # A separate process isolates Daily's non-interactive Git settings.
-            & powershell.exe -NoProfile -File $script -Daily
+            & powershell.exe -NoProfile -File $script -Daily -Source $source -Repo $Repo @options
             if ($LASTEXITCODE -eq 0) {
                 $pending = $false
             } else {
