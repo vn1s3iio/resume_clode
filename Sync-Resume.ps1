@@ -45,7 +45,7 @@ try {
     if (!$Daily) {
         if ($PSCommandPath -ne $scriptFile) { Copy-Item -LiteralPath $PSCommandPath -Destination $scriptFile -Force }
         Set-Content -LiteralPath $config -Value $source -Encoding UTF8
-        $action = New-ScheduledTaskAction -Execute "$PSHOME\powershell.exe" -Argument ('-NoProfile -NonInteractive -File "' + $scriptFile + '" -Daily')
+        $action = New-ScheduledTaskAction -Execute "$PSHOME\powershell.exe" -Argument ('-NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File "' + $scriptFile + '" -Daily')
         $trigger = New-ScheduledTaskTrigger -Daily -At '20:00'
         $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
         Register-ScheduledTask -TaskName 'ResumeClodeDaily' -Action $action -Trigger $trigger -Settings $settings -Force | Out-Null
