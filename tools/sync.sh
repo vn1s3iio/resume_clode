@@ -32,22 +32,25 @@ case "${1:-}" in
     exec powershell.exe -NoProfile -File "$root/Watch-Resume.ps1" "${args[@]}"
     ;;
   setup)
-    cd "$root"
-    (( $# <= 2 )) || exit 2
-    [[ -f tools/sync.sh && -d .git ]] || exit 2
-    if (( $# == 2 )); then
-      [[ -d $2 ]] || exit 2
-      git config --local sync.folder "$2"
-    fi
+    (( $# == 1 )) || exit 2
+    dest="$HOME/.local/share/sync-folders"
+    alias_cmd='!bash "$HOME/.local/share/sync-folders/tools/sync.sh"'
     for mode in publish watch; do
-      existing=$(git config --get "alias.$mode" || true)
-      if [[ -n "$existing" && "$existing" != "!bash tools/sync.sh $mode" ]]; then
-        echo "Existing alias git $mode left unchanged. Use bash tools/sync.sh $mode." >&2
+      existing=$(git config --global --get "alias.$mode" || true)
+      if [[ -n "$existing" && "$existing" != "$alias_cmd $mode" ]]; then
+        echo "Global git $mode already exists. No changes made." >&2
         exit 1
       fi
     done
+    mkdir -p "$dest/tools"
+    cp "$root/Sync-Resume.ps1" "$root/Watch-Resume.ps1" "$dest/"
+    cp "$root/tools/sync.sh" "$dest/tools/"
     for mode in publish watch; do
-      git config --local "alias.$mode" "!bash tools/sync.sh $mode"
+      git config --global "alias.$mode" "$alias_cmd $mode"
+      # Migrate only the exact aliases created by the previous setup.
+      if [[ "$(git -C "$root" config --local --get "alias.$mode" || true)" == "!bash tools/sync.sh $mode" ]]; then
+        git -C "$root" config --local --unset "alias.$mode"
+      fi
     done
     echo 'Ready: git publish / git watch'
     ;;

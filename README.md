@@ -5,21 +5,20 @@
 ```text
 $sync-folders 上传 D:\lunwen 到本仓库
 $sync-folders 把 E:\项目资料 更新到本仓库，保留远端旧文件
-$sync-folders 上传 D:\mydocuments 到 vn1s3iio/resume_clode 的 main 分支
+$sync-folders 上传 D:\mydocuments 到 owner/repo 的 main 分支
 $sync-folders 监控 D:\lunwen，有变化就自动更新到本仓库
 ```
 
-## 首次配置
+## 一次配置，全局使用
 
-在 Windows PowerShell 中运行一次，需要 Git for Windows。已有 resume_clode 时跳过克隆，在仓库根目录先运行 `git pull --ff-only origin main`，再运行 `.\setup.cmd`。
+Windows PowerShell 中运行一次，需要 Git for Windows。已有 skills_clode 时先在该仓库更新，再运行 `.\setup.cmd`。
 
 ```powershell
-git clone https://github.com/vn1s3iio/resume_clode.git
-cd resume_clode
-.\setup.cmd
+git clone --depth 1 https://github.com/vn1s3iio/skills_clode.git
+.\skills_clode\setup.cmd
 ```
 
-配置只在这个副本内生效，无需安装本地 Codex、技能或 Python。以后在该目录运行下列命令之一。把示例仓库换成实际目标。
+配置会把运行文件复制到当前用户的 `~/.local/share/sync-folders` 并注册两个全局 Git 命令。无需保留克隆目录。之后在任意目录运行，显式指定目标仓库。已有同名仓库级别名会优先于全局设置。
 
 ## 上传一次
 
