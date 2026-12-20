@@ -16,7 +16,7 @@ $sync-folders 立即上传 notes
 $sync-folders 检查 OWNER/notes 的 main 分支 notes 目录，看看最近一次上传是什么时候
 ```
 
-云端可以核对有权访问的 GitHub 仓库。读取 D 盘、查看本机任务和设置时间需要在 Windows 上操作。原简历任务独立运行，查看[简历同步指南](../sync-mydocuments/SKILL.md)，不用重复添加。
+云端可以核对有权访问的 GitHub 仓库。读取 D 盘、查看本机任务和设置时间需要在 Windows 上操作。原简历任务独立运行，不用重复添加。
 
 ## 在 Windows 上新建任务
 
@@ -63,7 +63,7 @@ py -3 .\sync_folders.py add notes "D:\Notes" OWNER/notes 20:00 --exclude "*.zip"
 
 ## Codex 执行说明
 
-使用仓库根目录的 sync_folders.py 和 README.md。按用户意图只执行对应操作。原 ResumeClodeDaily 由 sync-mydocuments 单独管理，不重复注册。
+使用仓库根目录的 sync_folders.py 和 README.md。按用户意图只执行对应操作。原 ResumeClodeDaily 由 Sync-Resume.ps1 单独管理，不重复注册。
 
 - 新增时确定任务名、源目录、owner/repo 和时间。默认 main、同名子目录、保留远端旧文件。只有用户明确指定才加 --delete。检查目标和公开风险，让用户在本机审阅清单并输入 YES。
 - 在 Windows 工作目录用 py -3 .\sync_folders.py list 查看本机任务。按 README 的命令表管理。只有明确要求上传时才用 run 或 all。不要将配置、日志或凭据提交到仓库。
