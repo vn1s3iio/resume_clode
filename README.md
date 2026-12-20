@@ -1,5 +1,11 @@
 # 多文件夹定时上传 · $sync-folders
 
+## 一键安装到当前用户的 Codex
+
+Windows 安装 Python 3.10+（含 py 启动器）后，在最新的完整仓库中双击 **Install-Skill.cmd**。已有仓库可先在仓库目录运行 `git pull --ff-only origin main`。首次下载可[获取 ZIP](https://github.com/vn1s3iio/resume_clode/archive/refs/heads/main.zip)，请完整解压，保留 .agents 目录。Linux 云环境在仓库根目录运行 `python3 install_skill.py`。
+
+看到 Installed 或 Already installed 后重新打开 Codex，在其他项目输入 `$sync-folders 查看使用方法`。安装目录为 `~/.agents/skills/sync-folders`。更新时重新运行，旧版如有差异会整体备份到 `~/.agents/sync-folders-backups`。安装只复制技能、脚本和说明，不上传文件或修改计划任务。每个独立环境需分别安装。Windows 定时任务仍须在本机运行。
+
 每个任务将一个 Windows 文件夹递归上传到一个 GitHub 仓库的独立子目录。原有简历任务 ResumeClodeDaily 继续独立运行，无需重装，也不会出现在新工具的 list 中。避免重复上传同一目标。
 
 ## 首次使用
